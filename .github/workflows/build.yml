@@ -1,0 +1,47 @@
+name: Compilar Webcamoid para Windows
+
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    env:
+      TARGET_ARCH: x86_64
+      COMPILER: clang
+      UPLOAD: 1
+      DISABLE_CCACHE: 1
+    steps:
+    # Codigo oficial, versao 10.0.0, sem o submodulo privado ExtraPlugins.
+    - uses: actions/checkout@v6
+      with:
+        repository: webcamoid/webcamoid
+        ref: 10.0.0
+        submodules: false
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: CLANG64
+        update: true
+        install: >-
+          clang cmake git make ninja pkgconf python3 unzip
+          mingw-w64-clang-x86_64-clang
+          mingw-w64-clang-x86_64-cmake
+          mingw-w64-clang-x86_64-ffmpeg
+          mingw-w64-clang-x86_64-mesa
+          mingw-w64-clang-x86_64-ninja
+          mingw-w64-clang-x86_64-pkgconf
+          mingw-w64-clang-x86_64-qt6-declarative
+          mingw-w64-clang-x86_64-qt6-multimedia
+          mingw-w64-clang-x86_64-qt6-svg
+          mingw-w64-clang-x86_64-qt6-tools
+    # Os mesmos scripts que o projeto usa no build oficial.
+    - run: ./ports/ci/windows-msys/install_deps.sh
+    - run: ./ports/ci/windows-msys/build.sh
+    - run: ./ports/ci/windows-msys/deploy.sh
+    - uses: actions/upload-artifact@v4
+      with:
+        name: webcamoid-windows
+        path: webcamoid-packages/windows/*
+        retention-days: 30
